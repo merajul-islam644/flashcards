@@ -1,0 +1,1 @@
+Replace sidebar emoji icons with lucide-react icons; align logo divider with topbar border
