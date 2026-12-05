@@ -82,7 +82,7 @@ export default function App() {
           sidebarCollapsed ? "lg:pl-16" : "lg:pl-60"
         }`}
       >
-        <div className="mx-auto w-full max-w-3xl px-4 lg:max-w-5xl lg:px-8">
+        <div className="w-full px-4 lg:px-8">
           {decksApi.error && (
             <div
               role="alert"
