@@ -1,1 +1,1 @@
-Replace sidebar emoji icons with lucide-react icons; align logo divider with topbar border
+Add full Bengali i18n - translate all pages 

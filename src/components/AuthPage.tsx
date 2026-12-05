@@ -8,6 +8,7 @@ import {
   validatePassword,
   type AuthUser,
 } from "../lib/auth";
+import { useT } from "../lib/i18n";
 
 type Mode = "login" | "signup";
 
@@ -26,6 +27,7 @@ export default function AuthPage({
   onSwitch,
 }: AuthPageProps) {
   const isLogin = initialMode === "login";
+  const t = useT();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -85,19 +87,12 @@ export default function AuthPage({
           <span className="text-lg font-semibold tracking-tight">Flashcards</span>
         </div>
         <div>
-          <h1 className="max-w-md text-4xl font-bold leading-tight tracking-tight">
-            Study smarter,
-            <br />
-            remember longer.
+          <h1 className="max-w-md whitespace-pre-line text-4xl font-bold leading-tight tracking-tight">
+            {t("auth.tagline")}
           </h1>
-          <p className="mt-4 max-w-sm text-accent-100">
-            Create decks, flip through cards, and track what you know — all in
-            one focused place.
-          </p>
+          <p className="mt-4 max-w-sm text-accent-100">{t("auth.brandBlurb")}</p>
         </div>
-        <p className="text-sm text-accent-200">
-          Your data stays on this device.
-        </p>
+        <p className="text-sm text-accent-200">{t("auth.dataLocal")}</p>
       </div>
 
       {/* Form panel */}
@@ -113,12 +108,10 @@ export default function AuthPage({
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            {isLogin ? "Welcome back" : "Create your account"}
+            {isLogin ? t("auth.welcomeBack") : t("auth.createAccount")}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            {isLogin
-              ? "Sign in to continue studying."
-              : "A few seconds and you're ready to study."}
+            {isLogin ? t("auth.signInToContinue") : t("auth.readyToStudy")}
           </p>
 
           <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
@@ -128,14 +121,14 @@ export default function AuthPage({
                   htmlFor="auth-name"
                   className="mb-1.5 block text-sm font-medium text-slate-700"
                 >
-                  Name
+                  {t("auth.name")}
                 </label>
                 <input
                   id="auth-name"
                   type="text"
                   autoComplete="name"
                   className={inputBase}
-                  placeholder="Your name"
+                  placeholder={t("auth.namePlaceholder")}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   aria-invalid={Boolean(fieldErrors.name)}
@@ -153,7 +146,7 @@ export default function AuthPage({
                 htmlFor="auth-email"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Email
+                {t("auth.email")}
               </label>
               <input
                 id="auth-email"
@@ -178,14 +171,14 @@ export default function AuthPage({
                   htmlFor="auth-password"
                   className="block text-sm font-medium text-slate-700"
                 >
-                  Password
+                  {t("auth.password")}
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowPw((s) => !s)}
                   className="text-xs font-semibold text-accent-600 hover:text-accent-700"
                 >
-                  {showPw ? "Hide" : "Show"}
+                  {showPw ? t("auth.hide") : t("auth.show")}
                 </button>
               </div>
               <input
@@ -194,7 +187,7 @@ export default function AuthPage({
                 autoComplete={isLogin ? "current-password" : "new-password"}
                 className={inputBase}
                 placeholder={
-                  isLogin ? "Your password" : "At least 6 characters"
+                  isLogin ? t("auth.pwPlaceholderLogin") : t("auth.pwPlaceholderSignup")
                 }
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -223,16 +216,16 @@ export default function AuthPage({
             >
               {busy
                 ? isLogin
-                  ? "Signing in…"
-                  : "Creating account…"
+                  ? t("auth.signingIn")
+                  : t("auth.creatingAccount")
                 : isLogin
-                  ? "Sign in"
-                  : "Create account"}
+                  ? t("auth.signIn")
+                  : t("auth.createAccountBtn")}
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-slate-500">
-            {isLogin ? "New to Flashcards?" : "Already have an account?"}{" "}
+            {isLogin ? t("auth.newHere") : t("auth.haveAccount")}{" "}
             <button
               type="button"
               onClick={() => {
@@ -241,7 +234,7 @@ export default function AuthPage({
               }}
               className="font-semibold text-accent-600 hover:text-accent-700"
             >
-              {isLogin ? "Create an account" : "Sign in"}
+              {isLogin ? t("auth.createAccountLink") : t("auth.signInLink")}
             </button>
           </p>
         </div>

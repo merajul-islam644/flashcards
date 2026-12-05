@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { AuthUser } from "../lib/auth";
 import { updateProfile, validateName, validateEmail, updatePassword } from "../lib/auth";
 import type { Deck } from "../types";
+import { useT } from "../lib/i18n";
 
 interface Props {
   user: AuthUser;
@@ -12,13 +13,14 @@ interface Props {
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="card-surface text-center">
-      <p className="text-2xl font-bold tracking-tight text-slate-900">{value}</p>
-      <p className="mt-1 text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
+      <p className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{value}</p>
+      <p className="mt-1 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</p>
     </div>
   );
 }
 
 export default function ProfilePage({ user, decks, onUserUpdated }: Props) {
+  const t = useT();
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; msg: string } | null>(null);
@@ -32,24 +34,24 @@ export default function ProfilePage({ user, decks, onUserUpdated }: Props) {
     const nameErr = validateName(name);
     const emailErr = validateEmail(email);
     if (nameErr || emailErr) {
-      setStatus({ kind: "error", msg: nameErr ?? emailErr! });
+      setStatus({ kind: "error", msg: t("profile.invalidNameEmail") });
       return;
     }
     const result = updateProfile(user.id, name.trim(), email.trim());
     if (result.error) {
-      setStatus({ kind: "error", msg: result.error });
+      setStatus({ kind: "error", msg: t("profile.updateFailed") });
       return;
     }
     onUserUpdated(result.user!);
-    setStatus({ kind: "ok", msg: "Profile updated successfully." });
+    setStatus({ kind: "ok", msg: t("profile.updated") });
   };
 
   return (
-    <section aria-label="Profile" className="animate-fade-up">
+    <section aria-label={t("profile.ariaLabel")} className="animate-fade-up">
       <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent-600">Account</p>
-        <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-900">Your profile</h1>
-        <p className="mt-1 text-sm text-slate-500">Manage your personal information.</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent-600">{t("settings.account")}</p>
+        <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-900 dark:text-white">{t("profile.title")}</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("profile.subtitle")}</p>
       </div>
 
       {/* Identity hero */}
@@ -65,26 +67,29 @@ export default function ProfilePage({ user, decks, onUserUpdated }: Props) {
 
       {/* Stats */}
       <div className="mb-6 grid grid-cols-3 gap-3">
-        <StatCard label="Decks" value={decks.length} />
-        <StatCard label="Cards" value={totalCards} />
-        <StatCard label="Known" value={totalCards === 0 ? "0%" : `${Math.round((knownCards / totalCards) * 100)}%`} />
+        <StatCard label={t("profile.decks")} value={decks.length} />
+        <StatCard label={t("profile.cards")} value={totalCards} />
+        <StatCard
+          label={t("sidebar.known")}
+          value={totalCards === 0 ? "0%" : `${Math.round((knownCards / totalCards) * 100)}%`}
+        />
       </div>
 
       {/* Edit form */}
       <form onSubmit={saveProfile} className="card-surface">
-        <p className="mb-4 text-sm font-semibold text-slate-900">Edit information</p>
+        <p className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">{t("profile.editInfo")}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="field-label">Name</span>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label="Your name" />
+            <span className="field-label">{t("auth.name")}</span>
+            <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label={t("auth.namePlaceholder")} />
           </label>
           <label className="block">
-            <span className="field-label">Email</span>
-            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Your email" />
+            <span className="field-label">{t("auth.email")}</span>
+            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label={t("auth.email")} />
           </label>
         </div>
         <div className="mt-4 flex items-center gap-3">
-          <button type="submit" className="btn-primary">Save changes</button>
+          <button type="submit" className="btn-primary">{t("profile.save")}</button>
           {status && (
             <p role={status.kind === "error" ? "alert" : "status"} className={`text-sm ${status.kind === "ok" ? "text-emerald-600" : "text-red-600"}`}>
               {status.msg}
@@ -97,6 +102,7 @@ export default function ProfilePage({ user, decks, onUserUpdated }: Props) {
 }
 
 export function PasswordCard({ user }: { user: AuthUser }) {
+  const t = useT();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [status, setStatus] = useState<{ kind: "ok" | "error"; msg: string } | null>(null);
@@ -105,30 +111,30 @@ export function PasswordCard({ user }: { user: AuthUser }) {
     e.preventDefault();
     const result = updatePassword(user.id, current, next);
     if (result.error) {
-      setStatus({ kind: "error", msg: result.error });
+      setStatus({ kind: "error", msg: t("profile.pwChangeFailed") });
       return;
     }
     setCurrent("");
     setNext("");
-    setStatus({ kind: "ok", msg: "Password changed successfully." });
+    setStatus({ kind: "ok", msg: t("profile.pwChanged") });
     void user;
   };
 
   return (
     <form onSubmit={submit} className="card-surface mt-6">
-      <p className="mb-4 text-sm font-semibold text-slate-900">Change password</p>
+      <p className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">{t("profile.changePw")}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="field-label">Current password</span>
-          <input className="input" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} aria-label="Current password" />
+          <span className="field-label">{t("profile.currentPw")}</span>
+          <input className="input" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} aria-label={t("profile.currentPw")} />
         </label>
         <label className="block">
-          <span className="field-label">New password</span>
-          <input className="input" type="password" value={next} onChange={(e) => setNext(e.target.value)} aria-label="New password" />
+          <span className="field-label">{t("profile.newPw")}</span>
+          <input className="input" type="password" value={next} onChange={(e) => setNext(e.target.value)} aria-label={t("profile.newPw")} />
         </label>
       </div>
       <div className="mt-4 flex items-center gap-3">
-        <button type="submit" className="btn-primary">Update password</button>
+        <button type="submit" className="btn-primary">{t("profile.updatePw")}</button>
         {status && (
           <p role={status.kind === "error" ? "alert" : "status"} className={`text-sm ${status.kind === "ok" ? "text-emerald-600" : "text-red-600"}`}>
             {status.msg}

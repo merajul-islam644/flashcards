@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AuthUser } from "../lib/auth";
 import { useTheme } from "../hooks/useTheme";
+import { useT, useLang, setLang, type Lang } from "../lib/i18n";
 
 interface TopBarProps {
   onToggleSidebar: () => void;
@@ -20,18 +21,28 @@ export default function TopBar({
   sidebarCollapsed,
 }: TopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
   const { theme, toggle } = useTheme();
+  const t = useT();
+  const lang = useLang();
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !langOpen) return;
     const onClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
+      if (langRef.current && !langRef.current.contains(e.target as Node)) {
+        setLangOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setLangOpen(false);
+      }
     };
     document.addEventListener("mousedown", onClick);
     document.addEventListener("keydown", onKey);
@@ -39,7 +50,12 @@ export default function TopBar({
       document.removeEventListener("mousedown", onClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [menuOpen]);
+  }, [menuOpen, langOpen]);
+
+  const changeLanguage = (l: Lang) => {
+    setLang(l);
+    setLangOpen(false);
+  };
 
   const initial = user.name.trim().charAt(0).toUpperCase() || "U";
 
@@ -87,12 +103,63 @@ export default function TopBar({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Language switcher */}
+          <div className="relative" ref={langRef}>
+            <button
+              className="btn-ghost flex h-9 items-center gap-1.5 dark:text-slate-300 dark:hover:bg-slate-800"
+              onClick={() => setLangOpen((o) => !o)}
+              aria-label="Change language"
+              aria-haspopup="menu"
+              aria-expanded={langOpen}
+              title={t("topbar.language")}
+            >
+              <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M2 12h20M12 2c2.5 2.7 4 6.1 4 10s-1.5 7.3-4 10c-2.5-2.7-4-6.1-4-10s1.5-7.3 4-10z" />
+              </svg>
+              <span className="text-xs font-semibold uppercase">{lang === "bn" ? "বাং" : "EN"}</span>
+            </button>
+            {langOpen && (
+              <div
+                role="menu"
+                className="animate-pop absolute right-0 top-12 z-30 w-40 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <button
+                  role="menuitemradio"
+                  aria-checked={lang === "en"}
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 ${
+                    lang === "en"
+                      ? "font-semibold text-accent-700 dark:text-accent-300"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                  onClick={() => changeLanguage("en")}
+                >
+                  English
+                  {lang === "en" && <span aria-hidden>✓</span>}
+                </button>
+                <button
+                  role="menuitemradio"
+                  aria-checked={lang === "bn"}
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-700 ${
+                    lang === "bn"
+                      ? "font-semibold text-accent-700 dark:text-accent-300"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                  onClick={() => changeLanguage("bn")}
+                >
+                  বাংলা
+                  {lang === "bn" && <span aria-hidden>✓</span>}
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* Theme toggler */}
           <button
             className="btn-ghost h-9 w-9 !p-0 dark:text-slate-300 dark:hover:bg-slate-800"
             onClick={toggle}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            title={theme === "dark" ? "Light mode" : "Dark mode"}
+            aria-label={theme === "dark" ? t("topbar.switchToLight") : t("topbar.switchToDark")}
+            title={theme === "dark" ? t("topbar.lightMode") : t("topbar.darkMode")}
           >
             {theme === "dark" ? (
               <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -134,7 +201,7 @@ export default function TopBar({
                       onNavigate("profile");
                     }}
                   >
-                    Profile
+                    {t("sidebar.profile")}
                   </button>
                   <button
                     role="menuitem"
@@ -144,7 +211,7 @@ export default function TopBar({
                       onNavigate("settings");
                     }}
                   >
-                    Settings
+                    {t("sidebar.settings")}
                   </button>
                   <button
                     role="menuitem"

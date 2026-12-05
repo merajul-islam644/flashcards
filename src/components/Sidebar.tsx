@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { Deck, View } from "../types";
+import { useT } from "../lib/i18n";
 import {
   LayoutDashboard,
   FolderClosed,
@@ -14,35 +15,32 @@ type PageKey = "decks" | "profile" | "settings" | "stats";
 interface Props {
   decks: Deck[];
   view: View;
-  activeDeckId?: string;
   collapsed: boolean;
   onToggleCollapse: () => void;
   onHome: () => void;
-  onOpen: (deckId: string) => void;
   onNavigate: (screen: PageKey) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
-const PAGES: { key: PageKey; label: string; icon: LucideIcon }[] = [
-  { key: "stats", label: "Dashboard", icon: LayoutDashboard },
-  { key: "decks", label: "Decks", icon: FolderClosed },
-  { key: "profile", label: "Profile", icon: User },
-  { key: "settings", label: "Settings", icon: Settings },
+const PAGES: { key: PageKey; labelKey: string; icon: LucideIcon }[] = [
+  { key: "stats", labelKey: "sidebar.dashboard", icon: LayoutDashboard },
+  { key: "decks", labelKey: "sidebar.decks", icon: FolderClosed },
+  { key: "profile", labelKey: "sidebar.profile", icon: User },
+  { key: "settings", labelKey: "sidebar.settings", icon: Settings },
 ];
 
 export default function Sidebar({
   decks,
   view,
-  activeDeckId,
   collapsed,
   onToggleCollapse,
   onHome,
-  onOpen,
   onNavigate,
   mobileOpen,
   onCloseMobile,
 }: Props) {
+  const t = useT();
   const totalCards = decks.reduce((n, d) => n + d.cards.length, 0);
   const totalKnown = decks.reduce(
     (n, d) => n + d.cards.filter((c) => c.known).length,
@@ -57,11 +55,6 @@ export default function Sidebar({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [mobileOpen, onCloseMobile]);
-
-  const pick = (id: string) => {
-    onOpen(id);
-    onCloseMobile();
-  };
 
   const go = (screen: PageKey) => {
     onNavigate(screen);
@@ -136,13 +129,14 @@ export default function Sidebar({
       <div>
         {(!compact || inDrawer) && (
           <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Menu
+            {t("sidebar.menu")}
           </p>
         )}
         <nav aria-label="Main navigation">
           <ul className="flex flex-col gap-1">
             {PAGES.map((page) => {
               const Icon = page.icon;
+              const label = t(page.labelKey);
               const isActive =
                 view.screen === page.key ||
                 (page.key === "decks" &&
@@ -153,8 +147,8 @@ export default function Sidebar({
                     className={rowClasses(isActive)}
                     onClick={() => go(page.key)}
                     aria-current={isActive && (!compact || inDrawer) ? "page" : undefined}
-                    aria-label={compact && !inDrawer ? page.label : undefined}
-                    title={compact && !inDrawer ? page.label : undefined}
+                    aria-label={compact && !inDrawer ? label : undefined}
+                    title={compact && !inDrawer ? label : undefined}
                   >
                     {isActive && (!compact || inDrawer) && (
                       <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-gradient-to-b from-accent-500 to-accent-700" />
@@ -172,10 +166,10 @@ export default function Sidebar({
                     {(!compact || inDrawer) && (
                       <span
                         className={`text-sm font-medium ${
-                          isActive ? "text-accent-700" : "text-slate-700"
+                          isActive ? "text-accent-700 dark:text-accent-300" : "text-slate-700 dark:text-slate-200"
                         }`}
                       >
-                        {page.label}
+                        {label}
                       </span>
                     )}
                   </button>
@@ -186,108 +180,33 @@ export default function Sidebar({
         </nav>
       </div>
 
-      {decks.length > 0 && (
-        <>
-          <div>
-            {(!compact || inDrawer) && (
-              <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Your decks
-              </p>
-            )}
-            {compact && !inDrawer && (
-              <div className="mx-auto mb-2 h-px w-8 bg-slate-200 dark:bg-slate-700" />
-            )}
-            <nav aria-label="Decks navigation">
-              <ul className="flex flex-col gap-1">
-                {decks.map((deck) => {
-                  const known = deck.cards.filter((c) => c.known).length;
-                  const total = deck.cards.length;
-                  const pct = total === 0 ? 0 : Math.round((known / total) * 100);
-                  const isActive = deck.id === activeDeckId;
-                  const rowCompact = compact && !inDrawer;
-                  return (
-                    <li key={deck.id}>
-                      <button
-                        className={rowClasses(isActive)}
-                        onClick={() => pick(deck.id)}
-                        aria-current={isActive && !rowCompact ? "page" : undefined}
-                        aria-label={rowCompact ? deck.name : undefined}
-                        title={rowCompact ? deck.name : undefined}
-                      >
-                        {isActive && !rowCompact && (
-                          <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-gradient-to-b from-accent-500 to-accent-700" />
-                        )}
-                        {rowCompact ? (
-                          <span
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
-                              isActive
-                                ? "bg-accent-600 text-white"
-                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                            }`}
-                          >
-                            {deck.name.trim().charAt(0).toUpperCase() || "?"}
-                          </span>
-                        ) : (
-                          <>
-                            <span className="flex w-full items-center justify-between gap-2 pl-8">
-                              <span
-                                className={`truncate text-sm font-medium ${
-                                  isActive ? "text-accent-700" : "text-slate-700"
-                                }`}
-                              >
-                                {deck.name}
-                              </span>
-                              <span className="shrink-0 text-xs text-slate-400">
-                                {total} card{total === 1 ? "" : "s"}
-                              </span>
-                            </span>
-                            {total > 0 && (
-                              <span className="mt-2 block h-1 w-full overflow-hidden rounded-full bg-slate-100">
-                                <span
-                                  className="block h-full rounded-full bg-gradient-to-r from-accent-400 to-accent-600 transition-all duration-500"
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </span>
-                            )}
-                          </>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
+      {(!compact || inDrawer) && (
+        <div className="relative mt-auto overflow-hidden rounded-2xl bg-gradient-to-br from-accent-600 via-accent-500 to-accent-700 p-4 text-white shadow-md shadow-accent-600/20">
+          <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/10 blur-xl" />
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-accent-100">
+            {t("sidebar.overallProgress")}
+          </p>
+          <p className="mt-1.5 text-xl font-bold tracking-tight">
+            {totalKnown}
+            <span className="text-sm font-medium text-accent-100">
+              {" "}
+              / {totalCards} {t("sidebar.known")}
+            </span>
+          </p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+            <div
+              className="h-full rounded-full bg-white transition-all duration-500"
+              style={{
+                width: `${totalCards === 0 ? 0 : Math.round((totalKnown / totalCards) * 100)}%`,
+              }}
+            />
           </div>
-
-          {(!compact || inDrawer) && (
-            <div className="relative mt-auto overflow-hidden rounded-2xl bg-gradient-to-br from-accent-600 via-accent-500 to-accent-700 p-4 text-white shadow-md shadow-accent-600/20">
-              <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/10 blur-xl" />
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-accent-100">
-                Overall progress
-              </p>
-              <p className="mt-1.5 text-xl font-bold tracking-tight">
-                {totalKnown}
-                <span className="text-sm font-medium text-accent-100">
-                  {" "}
-                  / {totalCards} known
-                </span>
-              </p>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/25">
-                <div
-                  className="h-full rounded-full bg-white transition-all duration-500"
-                  style={{
-                    width: `${totalCards === 0 ? 0 : Math.round((totalKnown / totalCards) * 100)}%`,
-                  }}
-                />
-              </div>
-              <p className="mt-2 text-[11px] text-accent-100">
-                {totalCards === 0
-                  ? "Add cards to see progress."
-                  : `${totalCards - totalKnown} card${totalCards - totalKnown === 1 ? "" : "s"} left to master.`}
-              </p>
-            </div>
-          )}
-        </>
+          <p className="mt-2 text-[11px] text-accent-100">
+            {totalCards === 0
+              ? t("sidebar.addCards")
+              : `${totalCards - totalKnown} ${t("sidebar.leftToMaster")}`}
+          </p>
+        </div>
       )}
     </div>
   );

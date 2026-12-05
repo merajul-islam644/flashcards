@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { AuthUser } from "../lib/auth";
 import type { DecksApi } from "../hooks/useDecks";
 import { loadSettings, saveSettings, type AppSettings } from "../lib/settings";
+import { useT } from "../lib/i18n";
 
 interface Props {
   user: AuthUser;
@@ -29,8 +30,8 @@ function Toggle({
       className="flex w-full items-center justify-between gap-4 rounded-xl px-1 py-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
     >
       <span>
-        <span className="block text-sm font-medium text-slate-900">{label}</span>
-        <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>
+        <span className="block text-sm font-medium text-slate-900 dark:text-slate-100">{label}</span>
+        <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{hint}</span>
       </span>
       <span
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
@@ -47,9 +48,9 @@ function Toggle({
   );
 }
 
-export default function SettingsPage({ user, api, onSignOut }: Props) {
+export default function SettingsPage({ user, api }: Props) {
   const [settings, setSettings] = useState<AppSettings>(loadSettings);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     saveSettings(settings);
@@ -61,41 +62,34 @@ export default function SettingsPage({ user, api, onSignOut }: Props) {
   const update = (patch: Partial<AppSettings>) =>
     setSettings((s) => ({ ...s, ...patch }));
 
-  const wipeEverything = () => {
-    api.decks.forEach((d) => api.deleteDeck(d.id));
-    localStorage.removeItem("flashcards.users");
-    localStorage.removeItem("flashcards.session");
-    onSignOut();
-  };
-
   return (
-    <section aria-label="Settings" className="animate-fade-up">
+    <section aria-label={t("settings.title")} className="animate-fade-up">
       <div className="mb-6">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Settings</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Preferences and account controls.
+        <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">{t("settings.title")}</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          {t("settings.subtitle")}
         </p>
       </div>
 
       {/* Study preferences */}
       <div className="card-surface mb-6">
-        <h2 className="text-sm font-semibold text-slate-900">Study preferences</h2>
-        <div className="mt-2 divide-y divide-slate-100">
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("settings.studyPrefs")}</h2>
+        <div className="mt-2 divide-y divide-slate-100 dark:divide-slate-700">
           <Toggle
-            label="Card flip animation"
-            hint="Play the smooth 3D flip when revealing an answer."
+            label={t("settings.flipAnimation")}
+            hint={t("settings.flipAnimationHint")}
             checked={settings.flipAnimation}
             onChange={(v) => update({ flipAnimation: v })}
           />
           <Toggle
-            label="Confirm before delete"
-            hint="Ask for confirmation before deleting decks and cards."
+            label={t("settings.confirmDelete")}
+            hint={t("settings.confirmDeleteHint")}
             checked={settings.confirmBeforeDelete}
             onChange={(v) => update({ confirmBeforeDelete: v })}
           />
           <Toggle
-            label="Keyboard hints"
-            hint="Show Space / ← → shortcut hints during study sessions."
+            label={t("settings.keyboardHints")}
+            hint={t("settings.keyboardHintsHint")}
             checked={settings.keyboardHints}
             onChange={(v) => update({ keyboardHints: v })}
           />
@@ -104,52 +98,20 @@ export default function SettingsPage({ user, api, onSignOut }: Props) {
 
       {/* Account stats */}
       <div className="card-surface mb-6">
-        <h2 className="text-sm font-semibold text-slate-900">Account</h2>
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("settings.account")}</h2>
         <div className="mt-3 grid grid-cols-3 gap-3 text-center">
           <div className="rounded-xl bg-slate-50 px-3 py-4 dark:bg-slate-800">
-            <p className="text-2xl font-bold text-slate-900">{totalDecks}</p>
-            <p className="text-xs text-slate-500">decks</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-white">{totalDecks}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t("settings.decks")}</p>
           </div>
           <div className="rounded-xl bg-slate-50 px-3 py-4 dark:bg-slate-800">
-            <p className="text-2xl font-bold text-slate-900">{totalCards}</p>
-            <p className="text-xs text-slate-500">cards</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-white">{totalCards}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t("settings.cards")}</p>
           </div>
           <div className="rounded-xl bg-slate-50 px-3 py-4 dark:bg-slate-800">
-            <p className="text-2xl font-bold text-slate-900">{user.name.charAt(0).toUpperCase()}</p>
-            <p className="truncate text-xs text-slate-500">{user.email}</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-white">{user.name.charAt(0).toUpperCase()}</p>
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">{user.email}</p>
           </div>
-        </div>
-      </div>
-
-      {/* Danger zone */}
-      <div className="rounded-2xl border border-red-200 bg-red-50/50 p-5">
-        <h2 className="text-sm font-semibold text-red-700">Danger zone</h2>
-        <p className="mt-1 text-xs text-red-600/80">
-          Permanently remove your account and all local data.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            className="btn-secondary"
-            onClick={() => {
-              api.decks.forEach((d) => api.resetDeckProgress(d.id));
-            }}
-          >
-            Reset all progress
-          </button>
-          {confirmDelete ? (
-            <>
-              <button className="btn-danger-solid" onClick={wipeEverything}>
-                Yes, delete everything
-              </button>
-              <button className="btn-ghost" onClick={() => setConfirmDelete(false)}>
-                Cancel
-              </button>
-            </>
-          ) : (
-            <button className="btn-danger" onClick={() => setConfirmDelete(true)}>
-              Delete account & data
-            </button>
-          )}
         </div>
       </div>
     </section>
